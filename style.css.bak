@@ -1,0 +1,315 @@
+:root {
+    /* Change this path to set a different background image for the whole site */
+    --bg-image: url('img/IMG20250306050552.jpg');
+    /* no overlay — keep original photo look */
+    --bg-overlay: rgba(0,0,0,0);
+    --card-bg: rgba(255,255,255,0.95);
+    --accent: #3498db;
+    --accent-dark: #2b7bbf;
+    --radius: 12px;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    /* layered background: semi-transparent overlay + image */
+    background-image: linear-gradient(var(--bg-overlay), var(--bg-overlay)), var(--bg-image);
+    /* stretch horizontally to always fit the viewport width */
+    background-size: 100% auto;
+    background-position: center top;
+    background-position: center;
+    background-repeat: no-repeat;
+    /* keep background fixed so it doesn't move when the page scrolls */
+    background-attachment: fixed;
+    padding: 30px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    color: #222;
+}
+
+.login-container {
+    /* translucent glass effect: keeps background visible but blurred */
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.18);
+    padding: 36px;
+    border-radius: var(--radius);
+    box-shadow: 0 10px 30px rgba(8,12,20,0.45);
+    width: 100%;
+    max-width: 420px;
+    backdrop-filter: blur(10px) saturate(120%);
+    -webkit-backdrop-filter: blur(10px) saturate(120%);
+    color: #ffffff;
+}
+
+.main-container {
+    background: var(--card-bg);
+    padding: 30px;
+    border-radius: var(--radius);
+    box-shadow: 0 8px 30px rgba(11,22,40,0.15);
+    width: 100%;
+    max-width: 1200px;
+}
+
+/* Page-specific modifier: remove the card background/shadow for pages that opt-in */
+.main-container.no-bg {
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0; /* keep page spacing from inner containers */
+}
+
+/* For home page which wraps content in .home-container with its own white background */
+.main-container.no-bg .home-container {
+    position: relative;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 40px 20px; /* inner spacing for content */
+}
+
+/* White panel behind the home content */
+.main-container.no-bg .home-container::before {
+    content: "";
+    position: absolute;
+    /* make the white panel slightly larger than the main content */
+    inset: -12px -24px -12px -24px; /* top right bottom left offsets */
+    background: #ffffff;
+    border-radius: var(--radius);
+    box-shadow: 0 12px 40px rgba(11,22,40,0.12);
+    z-index: -1;
+}
+
+h1, h2 {
+    color: #333;
+}
+
+form {
+    margin-bottom: 20px;
+}
+
+/* Inputs */
+/* Login/signup inputs only — keep other pages' inputs unchanged */
+.login-container input[type="text"],
+.login-container input[type="email"],
+.login-container input[type="password"],
+.login-container select,
+.login-container textarea {
+    width: 100%;
+    padding: 12px 14px;
+    margin: 8px 0 14px 0;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.06);
+    color: #000;
+    border-radius: 8px;
+    box-sizing: border-box;
+    font-size: 15px;
+}
+
+.login-container input::placeholder,
+.login-container textarea::placeholder {
+    color: rgba(0,0,0,0.6);
+}
+
+.login-container h1, .login-container h2 {
+    color: #fff;
+}
+
+.login-container a {
+    color: rgba(255,255,255,0.95);
+}
+
+.login-container .btn-primary {
+    box-shadow: 0 10px 22px rgba(52,152,219,0.18);
+}
+
+/* Primary button used for Login / Sign up */
+.btn {
+    display: inline-block;
+    padding: 12px 18px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.2px;
+    transition: transform 0.08s ease, box-shadow 0.12s ease;
+}
+
+.btn-primary {
+    background: linear-gradient(180deg, var(--accent), var(--accent-dark));
+    color: white;
+    box-shadow: 0 8px 18px rgba(52,152,219,0.18);
+}
+
+.btn-primary:active {
+    transform: translateY(1px);
+}
+
+.btn-secondary {
+    background: transparent;
+    border: 1px solid rgba(0,0,0,0.08);
+    color: #222;
+}
+
+/* Make the default button in forms use primary style */
+.login-container button,
+.login-container .btn { /* fallback */
+    width: 100%;
+}
+
+.login-container button {
+    margin-top: 6px;
+}
+
+ul {
+    list-style: none;
+    padding-left: 0;
+}
+
+li {
+    background: #fff;
+    padding: 10px;
+    margin-bottom: 5px;
+    border-radius: 5px;
+}
+
+a {
+    color: #3498db;
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+/* ================= Retro Game Theme Overrides ================= */
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+:root {
+    --retro-bg: #ffffff;
+    --panel: #ffffff;
+    --accent: #0b2b47; /* deep navy */
+    --accent-2: #b33f4a; /* retro red */
+    --muted: #243b4a; /* dark slate */
+    --glass: rgba(0,0,0,0.03);
+    --pixel-radius: 2px;
+}
+
+html, body {
+    font-family: 'Press Start 2P', monospace !important;
+    background: repeating-linear-gradient(45deg, #ffffff 0 4px, #f3f6f8 4px 8px) !important;
+    color: var(--muted) !important;
+    -webkit-font-smoothing: antialiased !important;
+    -moz-osx-font-smoothing: grayscale !important;
+}
+
+body {
+    background-size: 16px 16px !important;
+    image-rendering: auto !important;
+}
+
+.main-container,
+.login-container,
+.home-container,
+.transaction-card {
+    background: linear-gradient(180deg, #ffffff, #fbfdff) !important;
+    border: 2px solid #e3eef6 !important;
+    box-shadow: 0 6px 0 rgba(0,0,0,0.06) !important;
+    color: var(--muted) !important;
+    border-radius: 6px !important;
+}
+
+.main-container.no-bg .home-container::before { display:block; }
+
+.welcome-section {
+    background: transparent !important;
+    color: var(--accent) !important;
+    text-shadow: none;
+}
+
+h1, h2, h3 { color: var(--accent) !important; font-weight: 700; }
+
+/* Buttons: clean retro light style */
+.btn, .request-btn, .logout-btn, button {
+    font-family: 'Press Start 2P', monospace !important;
+    background: linear-gradient(180deg, #ffffff, #f0f6fb) !important;
+    color: var(--accent) !important;
+    border: 2px solid #cfe6f6 !important;
+    padding: 10px 14px !important;
+    border-radius: 4px !important;
+    box-shadow: 0 4px 0 #d3e7f3 !important;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    cursor: pointer;
+}
+
+.btn:active, .request-btn:active, .logout-btn:active, button:active {
+    transform: translateY(2px) !important;
+    box-shadow: none !important;
+}
+
+/* Accent colored buttons */
+.remit-btn { background: var(--accent) !important; color: #fff !important; border-color: #0b2b47 !important; }
+.cashout-btn { background: var(--accent-2) !important; color: #fff !important; border-color: #7a2a2f !important; }
+
+/* Inputs */
+input, select, textarea {
+    font-family: 'Press Start 2P', monospace !important;
+    background: var(--glass) !important;
+    color: var(--muted) !important;
+    border: 2px solid #eef6fb !important;
+    padding: 10px !important;
+    border-radius: 4px !important;
+    box-shadow: none !important;
+}
+
+/* Tables */
+table { border-collapse: collapse !important; font-size: 12px; }
+th, td { border: 1px solid #e6f0f6 !important; padding: 10px !important; }
+thead th { background: #f5fbff !important; color: var(--accent) !important; }
+
+.cash-display { background: #f5fbff !important; color: var(--accent) !important; border: 1px solid #e6f0f6 !important; }
+
+.request-item, .request-card, .request-history .request-item {
+    background: #ffffff !important; border: 1px solid #e6f0f6 !important; color: var(--muted) !important;
+}
+
+.status-badge { font-family: 'Press Start 2P', monospace !important; }
+
+/* QR container subtle */
+.qr-clickable, .qr-code-container { filter: none; }
+
+/* Small responsive tweaks */
+@media (max-width: 600px) {
+    .main-container { padding: 18px !important; }
+    input, button { font-size: 12px !important; padding: 8px !important; }
+}
+
+/* End Retro Theme (light) */
+
+/* Accessibility: larger fonts for main and user pages */
+.main-container, .home-container, .transaction-card {
+    font-size: 16px !important; /* base size for main content */
+}
+
+.main-container h1, .home-container h1, .transaction-card h2 {
+    font-size: 20px !important;
+}
+
+.main-container h2, .home-container h2 {
+    font-size: 16px !important;
+}
+
+.main-container p, .home-container p, .main-container td, .main-container th, .home-container td, .home-container th {
+    font-size: 14px !important;
+}
+
+.main-container input, .main-container button, .main-container select, .home-container input, .home-container button {
+    font-size: 14px !important;
+    padding: 12px !important;
+}
+
+@media (max-width: 600px) {
+    .main-container, .home-container { font-size: 15px !important; }
+    .main-container td, .main-container th { font-size: 13px !important; }
+}

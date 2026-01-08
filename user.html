@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Cashier Panel - Cash Out</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="qrcode.min.js"></script>
+    <style>
+        /* Modal styles */
+        .qr-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+        }
+        .qr-modal.show {
+            display: flex;
+        }
+        .qr-modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            max-width: 600px;
+        }
+        .qr-modal-close {
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            color: #e74c3c;
+            cursor: pointer;
+        }
+        .qr-modal-close:hover {
+            color: #c0392b;
+        }
+        .qr-clickable {
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        .qr-clickable:hover {
+            transform: scale(1.1);
+        }
+        /* Notification badge */
+        .notification-btn {
+            position: relative;
+            background: #f39c12;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        .notification-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #e74c3c;
+            color: white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .requests-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            overflow: auto;
+        }
+        .requests-modal.show {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .requests-modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 700px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .request-card {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #3498db;
+        }
+        .request-card.cashout {
+            border-left-color: #e67e22;
+        }
+        .approve-btn {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .approve-btn:hover {
+            background: #229954;
+        }
+        .cancel-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .cancel-btn:hover {
+            background: #c0392b;
+        }
+
+    </style>
+</head>
+<body>
+<div class="main-container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h1>Cashier Panel (Cash OUT)</h1>
+        <div>
+            <button class="notification-btn" onclick="openRequestsModal()" id="notificationBtn">
+                🔔 Requests
+                <span class="notification-badge" id="notificationBadge" style="display: none;">0</span>
+            </button>
+            <a href="main.html"><button type="button" style="background: #3498db; color: white; padding: 10px 20px; border-radius: 5px; font-weight: bold;">Go to Admin Panel</button></a>
+        </div>
+    </div>
+
+    <div style="background: #2ecc71; color: white; padding: 20px; border-radius: 5px; margin-bottom: 20px; text-align: center;">
+        <h2 style="margin: 0;">Total Cash in Hand</h2>
+        <h1 id="totalCash" style="margin: 10px 0; font-size: 48px;">₱0.00</h1>
+    </div>
+
+    <h3>Cash Out Transaction</h3>
+    <form id="cashOutForm">
+        <input type="text" name="name" placeholder="Customer Name" required>
+        <input type="number" name="amount" placeholder="Amount" step="0.01" required>
+        <input type="text" name="description" placeholder="Description" required>
+        <button type="submit" style="background: #e67e22;">Cash Out</button>
+    </form>
+    <div id="amountError" style="color: #e74c3c; font-weight: bold; margin-top: 10px; display: none;"></div>
+
+    <h2>Cash Out History</h2>
+    <div style="overflow-x: auto;">
+        <table id="cashOutTable" style="width: 100%; border-collapse: collapse; margin-top: 10px;">
+            <thead>
+                <tr style="background: #e67e22; color: white;">
+                    <th style="padding: 10px; border: 1px solid #ddd;">ID</th>
+                    <th style="padding: 10px; border: 1px solid #ddd;">Customer Name</th>
+                    <th style="padding: 10px; border: 1px solid #ddd;">Amount</th>
+                    <th style="padding: 10px; border: 1px solid #ddd;">Description</th>
+                    <!-- Date removed; use Created At -->
+                    <th style="padding: 10px; border: 1px solid #ddd;">Balance After</th>
+                    <th style="padding: 10px; border: 1px solid #ddd;">Created At</th>
+                    <th style="padding: 10px; border: 1px solid #ddd;">QR Code</th>
+                </tr>
+            </thead>
+            <tbody id="cashOutList">
+            </tbody>
+        </table>
+    </div>
+
+    <!-- In-page transaction button removed; use footer Transactions button next to Admin Settings -->
+
+    <!-- Bottom Buttons -->
+    <div style="text-align: center; margin-top: 40px; padding-top: 20px; border-top: 2px solid #ecf0f1;">
+        <a href="home.html"><button style="background: #34495e; color: white; padding: 12px 30px; font-size: 16px; border-radius: 5px; cursor: pointer; font-weight: bold; margin-right: 10px;">🏠 Home</button></a>
+        <a href="admin_settings.html"><button style="background: #3498db; color: white; padding: 12px 30px; font-size: 16px; border-radius: 5px; cursor: pointer; font-weight: bold; margin-right: 10px;">⚙️ Admin Settings</button></a>
+        <a href="history.html"><button style="background: #2ecc71; color: white; padding: 12px 20px; font-size: 16px; border-radius: 5px; cursor: pointer; font-weight: bold; margin-right: 10px;">📊 Transactions</button></a>
+        <button id="logoutBtn" style="background: #e74c3c; color: white; padding: 12px 30px; font-size: 16px; border-radius: 5px; cursor: pointer; font-weight: bold;">Logout</button>
+    </div>
+</div>
+
+<!-- Requests Modal -->
+<div id="requestsModal" class="requests-modal">
+    <div class="requests-modal-content">
+        <span class="qr-modal-close" onclick="closeRequestsModal()">&times;</span>
+        <h2>📋 Pending User Requests</h2>
+        <div id="pendingRequestsList"></div>
+    </div>
+</div>
+
+<!-- QR Code Modal -->
+<div id="qrModal" class="qr-modal">
+    <div class="qr-modal-content">
+        <span class="qr-modal-close" onclick="closeQRModal()">&times;</span>
+        <h2>Transaction QR Code</h2>
+        <p>Scan this code with your phone to view transaction details</p>
+        <div id="modalQRCode"></div>
+        <p style="margin-top: 15px; color: #7f8c8d; font-size: 12px;">You can right-click to save or take a photo of the screen</p>
+    </div>
+</div>
+
+<script>
+console.log("Cashier JS loaded");
+const form = document.getElementById("cashOutForm");
+const cashOutList = document.getElementById("cashOutList");
+const logoutBtn = document.getElementById("logoutBtn");
+const totalCash = document.getElementById("totalCash");
+
+// QR Modal functionality for user.html
+function openQRModal(qrData) {
+    const modal = document.getElementById('qrModal');
+    const modalQRCode = document.getElementById('modalQRCode');
+    
+    // Clear previous QR code
+    modalQRCode.innerHTML = '';
+    
+    // Generate large QR code in modal (400x400)
+    new QRCode(modalQRCode, {
+        text: qrData,
+        width: 400,
+        height: 400,
+        colorDark: "#000000",
+        colorLight: "#ffffff"
+    });
+    
+    modal.classList.add('show');
+}
+
+function closeQRModal() {
+    const modal = document.getElementById('qrModal');
+    modal.classList.remove('show');
+}
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const modal = document.getElementById('qrModal');
+    if (event.target === modal) {
+        closeQRModal();
+    }
+}
+
+// Check if user is logged in
+fetch("php/check_session.php", { credentials: 'same-origin' })
+    .then(res => res.json())
+    .then(data => {
+        if (!data.logged_in) {
+            window.location.href = "index.html";
+        }
+    })
+    .catch(err => {
+        console.error("Session check error:", err);
+        window.location.href = "index.html";
+    });
+
+// Logout functionality
+if (logoutBtn) {
+    logoutBtn.addEventListener("click", function() {
+        window.location.href = "php/logout.php";
+    });
+}
+
+// Load total cash
+function loadTotal() {
+    console.log("[loadTotal] Starting...");
+    fetch("php/get_total_cash.php", { credentials: 'same-origin' })
+        .then(res => {
+            console.log("[loadTotal] Response received, status:", res.status);
+            return res.json();
+        })
+        .then(data => {
+            console.log("[loadTotal] Data received:", data);
+            if (data && data.error) {
+                console.error("[loadTotal] Server error:", data.error);
+                totalCash.textContent = "Error: " + data.error;
+            } else if (data && (data.total !== undefined || data.total === 0)) {
+                    const formattedTotal = "₱" + parseFloat(data.total).toFixed(2);
+                console.log("[loadTotal] Updating display to:", formattedTotal);
+                if (totalCash) {
+                    totalCash.textContent = formattedTotal;
+                    console.log("[loadTotal] Updated successfully.");
+                } else {
+                    console.error("[loadTotal] totalCash element not found!");
+                }
+            } else {
+                console.error("[loadTotal] Invalid data structure:", data);
+                totalCash.textContent = "No data";
+            }
+        })
+        .catch(err => {
+            console.error("[loadTotal] Fetch error:", err);
+            totalCash.textContent = "Error loading";
+        });
+}
+
+// Load cash out records
+function loadCashOuts() {
+    console.log("[loadCashOuts] Starting...");
+    fetch("php/get_cash_out.php", { credentials: 'same-origin' })
+        .then(res => {
+            console.log("[loadCashOuts] Response status:", res.status);
+            return res.json();
+        })
+        .then(data => {
+            console.log("[loadCashOuts] Data received:", data);
+            
+            if (data && data.error) {
+                console.error("[loadCashOuts] Server error:", data.error);
+                cashOutList.innerHTML = `<tr><td colspan='8' style='text-align: center; padding: 20px; color: red;'>Error: ${data.error}</td></tr>`;
+                return;
+            }
+            
+            cashOutList.innerHTML = "";
+            
+            if (!data || data.length === 0) {
+                console.log("[loadCashOuts] No records found");
+                cashOutList.innerHTML = "<tr><td colspan='8' style='text-align: center; padding: 20px;'>No records yet</td></tr>";
+                return;
+            }
+            
+            console.log("[loadCashOuts] Processing", data.length, "records");
+            data.forEach((record, index) => {
+                const tr = document.createElement("tr");
+                
+                // Create QR code URL to transaction view page
+                const qrData = `${window.location.origin}${window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/'))}/transaction_view.html?type=cashout&id=${record.id}`;
+                const qrId = 'qr-cashout-' + record.id;
+                
+                tr.innerHTML = `
+                    <td style="padding: 10px; border: 1px solid #ddd;">${record.id}</td>
+                    <td style="padding: 10px; border: 1px solid #ddd;">${record.name}</td>
+                    <td style="padding: 10px; border: 1px solid #ddd; color: red;">-₱${parseFloat(record.amount).toFixed(2)}</td>
+                    <td style="padding: 10px; border: 1px solid #ddd;">${record.description}</td>
+                    <td style="padding: 10px; border: 1px solid #ddd; font-weight: bold; background: #ecf0f1;">₱${parseFloat(record.balance_after).toFixed(2)}</td>
+                    <td style="padding: 10px; border: 1px solid #ddd;">${record.created_at}</td>
+                    <td style="padding: 10px; border: 1px solid #ddd; text-align: center;"><div id="${qrId}" class="qr-clickable" style="display: inline-block;"></div></td>
+                `;
+                cashOutList.appendChild(tr);
+                
+                console.log("[loadCashOuts] Added record", index + 1, "- ID:", record.id);
+                
+                // Generate QR code after DOM insertion
+                setTimeout(() => {
+                    const qrElement = document.getElementById(qrId);
+                    if (qrElement) {
+                        new QRCode(qrElement, {
+                            text: qrData,
+                            width: 80,
+                            height: 80
+                        });
+                        // Make QR code clickable
+                        qrElement.addEventListener('click', function() {
+                            openQRModal(qrData);
+                        });
+                        console.log("[loadCashOuts] Generated QR code for ID:", record.id);
+                    } else {
+                        console.error("[loadCashOuts] QR element not found:", qrId);
+                    }
+                }, 10);
+            });
+        })
+        .catch(err => {
+            console.error("[loadCashOuts] Fetch error:", err);
+            cashOutList.innerHTML = `<tr><td colspan='8' style='text-align: center; padding: 20px; color: red;'>Error loading records: ${err}</td></tr>`;
+        });
+}
+
+// Add new cash out
+form.addEventListener("submit", function(e) {
+    e.preventDefault();
+    const errorDiv = document.getElementById('amountError');
+    errorDiv.style.display = 'none';
+    errorDiv.textContent = '';
+    
+    const amount = parseFloat(form.elements['amount'].value);
+        const currentTotalText = totalCash.textContent.replace('₱', '').trim();
+    const currentTotal = parseFloat(currentTotalText);
+    
+    console.log("[FormSubmit] Attempting cash out:", {amount, totalCashText: totalCash.textContent, currentTotal});
+    
+    // Check if amount is valid
+    if (isNaN(amount) || amount <= 0) {
+        errorDiv.textContent = "❌ Please enter a valid amount";
+        errorDiv.style.display = 'block';
+        console.error("[FormSubmit] Invalid amount", amount);
+        return;
+    }
+    
+    // Validate amount against total - but don't block if total is 0 (let server validate)
+    if (!isNaN(currentTotal) && currentTotal > 0 && amount > currentTotal) {
+            errorDiv.textContent = `❌ Error: Cannot cash out ₱${amount.toFixed(2)}. Total cash on hand is only ₱${currentTotal.toFixed(2)}`;
+        errorDiv.style.display = 'block';
+        console.error("[FormSubmit] Insufficient funds", {amount, currentTotal});
+        return;
+    }
+    
+    const formData = new FormData(form);
+    console.log("[FormSubmit] Sending form data...");
+
+    fetch("php/add_cash_out.php", {
+        method: "POST",
+        body: formData
+    })
+    .then(res => {
+        console.log("[FormSubmit] Response received, status:", res.status);
+        return res.json();
+    })
+    .then(data => {
+        console.log("[FormSubmit] Response data:", data);
+        if (data.success) {
+            console.log("[FormSubmit] Success! ID:", data.id);
+            form.reset();
+            alert("✓ Cash out successful! ID: " + data.id);
+            setTimeout(() => {
+                loadCashOuts();
+                loadTotal();
+            }, 500);
+        } else {
+            console.error("[FormSubmit] Server error:", data.message);
+            alert("❌ Error: " + data.message);
+        }
+    })
+    .catch(err => {
+        console.error("[FormSubmit] Network error:", err);
+        alert("❌ Network error: " + err.message);
+    });
+});
+
+// Load data when page loads
+console.log("[Init] Script loaded, initializing...");
+console.log("[Init] totalCash element:", totalCash);
+console.log("[Init] cashOutList element:", cashOutList);
+console.log("[Init] form element:", form);
+
+// Load data immediately
+loadTotal();
+loadCashOuts();
+
+// Auto-refresh removed — data loads once on page load
+
+// Combined transactions removed from cashier page; view via history.html
+
+// Requests Modal functionality
+function openRequestsModal() {
+    const modal = document.getElementById('requestsModal');
+    modal.classList.add('show');
+    loadPendingRequests();
+}
+
+function closeRequestsModal() {
+    const modal = document.getElementById('requestsModal');
+    modal.classList.remove('show');
+}
+
+// Load pending requests
+function loadPendingRequests() {
+    fetch("php/get_pending_requests.php")
+        .then(res => res.json())
+        .then(data => {
+            const listDiv = document.getElementById('pendingRequestsList');
+            listDiv.innerHTML = '';
+            
+            const badge = document.getElementById('notificationBadge');
+            if (data.length > 0) {
+                badge.textContent = data.length;
+                badge.style.display = 'flex';
+            } else {
+                badge.style.display = 'none';
+            }
+            
+            if (data.length === 0) {
+                listDiv.innerHTML = '<p style="color: #7f8c8d; text-align: center;">No pending requests</p>';
+                return;
+            }
+            
+            data.forEach(request => {
+                const div = document.createElement('div');
+                div.className = 'request-card';
+                if (request.type === 'cashout') {
+                    div.classList.add('cashout');
+                }
+                
+                div.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <div style="flex: 1;">
+                            <strong>${request.type === 'remittance' ? '💰 Remittance Request' : '💸 Cash Out Request'}</strong>
+                            <div style="margin-top: 5px;">
+                                <strong>From:</strong> ${request.user_name} (${request.user_email})
+                            </div>
+                            <div style="margin-top: 5px; color: #2c3e50;">
+                                <strong>Name:</strong> ${request.name} | <strong>Amount:</strong> ₱${parseFloat(request.amount).toFixed(2)}
+                            </div>
+                            <div style="color: #7f8c8d; font-size: 14px; margin-top: 3px;">
+                                <strong>Description:</strong> ${request.description}
+                            </div>
+                            <div style="color: #95a5a6; font-size: 12px; margin-top: 3px;">
+                                <strong>Requested:</strong> ${request.created_at}
+                            </div>
+                            <div style="margin-top: 10px; display: flex; gap: 10px;">
+                                <button class="approve-btn" onclick="approveRequest(${request.id})">✓ Approve</button>
+                                <button class="cancel-btn" onclick="cancelRequest(${request.id})">✕ Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                listDiv.appendChild(div);
+            });
+        })
+        .catch(err => console.error("Error loading requests:", err));
+}
+
+// Approve request
+function approveRequest(requestId) {
+    if (!confirm('Approve this request? This will create the actual transaction.')) {
+        return;
+    }
+    
+    fetch("php/approve_request.php", {
+        method: "POST",
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: "request_id=" + requestId
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            alert('Request approved successfully!');
+            loadPendingRequests();
+            loadCashOuts();
+            loadTotal();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(err => {
+        console.error("Error:", err);
+        alert('Error approving request');
+    });
+}
+
+// Cancel request
+function cancelRequest(requestId) {
+    if (!confirm('Cancel this request? This action cannot be undone.')) {
+        return;
+    }
+    
+    fetch("php/cancel_request.php", {
+        method: "POST",
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: "request_id=" + requestId
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            alert('Request cancelled successfully!');
+            loadPendingRequests();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(err => {
+        console.error("Error:", err);
+        alert('Error cancelling request');
+    });
+}
+
+// Load pending requests once on page load
+loadPendingRequests();
+</script>
+</body>
+</html>

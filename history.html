@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Transaction History</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="qrcode.min.js"></script>
+    <style>
+        /* Modal styles */
+        .qr-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+        }
+        .qr-modal.show {
+            display: flex;
+        }
+        .qr-modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            max-width: 600px;
+        }
+        .qr-modal-close {
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            color: #e74c3c;
+            cursor: pointer;
+        }
+        .qr-modal-close:hover {
+            color: #c0392b;
+        }
+        .qr-clickable {
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        .qr-clickable:hover {
+            transform: scale(1.1);
+        }
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .summary-card {
+            padding: 25px;
+            border-radius: 10px;
+            color: white;
+            text-align: center;
+        }
+        .summary-card h3 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            opacity: 0.9;
+        }
+        .summary-card h2 {
+            margin: 0;
+            font-size: 36px;
+        }
+        .card-total {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-in {
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%);
+        }
+        .card-out {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+        .tab-btn {
+            padding: 12px 25px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            color: #7f8c8d;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+        .tab-btn.active {
+            color: #3498db;
+            border-bottom-color: #3498db;
+        }
+        .tab-btn:hover {
+            color: #2980b9;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .back-btn {
+            background: #95a5a6;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        .back-btn:hover {
+            background: #7f8c8d;
+        }
+    </style>
+</head>
+<body>
+<div class="main-container">
+    <button class="back-btn" onclick="window.location.href='main.html'">← Back to Admin Panel</button>
+    
+    <h1>📊 Transaction History</h1>
+    
+    <!-- Summary Cards -->
+    <div class="summary-cards">
+        <div class="summary-card card-total">
+            <h3>Total Cash in Hand</h3>
+              <h2 id="totalCash">₱0.00</h2>
+        </div>
+        <div class="summary-card card-in">
+            <h3>Total Cash In (Remittance)</h3>
+              <h2 id="cashInTotal">₱0.00</h2>
+        </div>
+        <div class="summary-card card-out">
+            <h3>Total Cash Out</h3>
+              <h2 id="cashOutTotal">₱0.00</h2>
+        </div>
+    </div>
+    
+    <!-- Tabs -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('all')">All Transactions</button>
+        <button class="tab-btn" onclick="switchTab('remittance')">Cash In (Remittance)</button>
+        <button class="tab-btn" onclick="switchTab('cashout')">Cash Out</button>
+    </div>
+    
+    <!-- All Transactions Tab -->
+    <div id="allTab" class="tab-content active">
+        <h2>All Transactions</h2>
+        <div style="overflow-x: auto;">
+            <table id="allTable" style="width: 100%; border-collapse: collapse; margin-top: 10px;">
+                <thead>
+                    <tr style="background: #34495e; color: white;">
+                        <th style="padding: 10px; border: 1px solid #ddd;">Type</th>
+                        <th style="padding: 10px; border: 1px solid #ddd;">ID</th>
+                        <th style="padding: 10px; border: 1px solid #ddd;">Customer Name</th>
+                        <th style="padding: 10px; border: 1px solid #ddd;">Amount</th>
+                        <th style="padding: 10px; border: 1px solid #ddd;">Description</th>
+                        <th style="padding: 10px; border: 1px solid #ddd;">Balance After</th>
+                        <th style="padding: 10px; border: 1px solid #ddd;">Created At</th>
+                        <th style="padding: 10px; border: 1px solid #ddd;">QR Code</th>
+                    </tr>
+                </thead>
+                <tbody id="allList">
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Remittance Tab -->
+    <div id="remittanceTab" class="tab-content">
+        <h2>Cash In (Remittance) History</h2>
+        <div style="overflow-x: auto;">
+            <table id="remittanceTable" style="width: 100%; border-collapse: collapse; margin-top: 10px;">
+                <thead>
+                    <tr style="background: #3498db; color: white;">
+                        <th style="padding: 10px; border: 1px solid #ddd;">ID</th>
+                        <th style="padding: 10px; border: 1px solid #ddd;">Customer Name</th>
+                        <th style="padding: 10px; border: 1px solid #ddd;">Amount</th>
+                        <th style="padding: 10px; border: 1px solid #ddd;">Description</th>
+                        <th style="padding: 10px; border: 1px solid #ddd;">Balance After</th>
+                        <th style="padding: 10px; border: 1px solid #ddd;">Created At</th>
+                        <th style="padding: 10px; border: 1px solid #ddd;">QR Code</th>
+                    </tr>
+                </thead>
+                <tbody id="remittanceList">
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Cash Out Tab -->
+    <div id="cashoutTab" class="tab-content">
+        <h2>Cash Out History</h2>
+        <div style="overflow-x: auto;">
+            <table id="cashOutTable" style="width: 100%; border-collapse: collapse; margin-top: 10px;">
+                <thead>
+                    <tr style="background: #e67e22; color: white;">
+                        <th style="padding: 10px; border: 1px solid #ddd;">ID</th>
+                        <th style="padding: 10px; border: 1px solid #ddd;">Customer Name</th>
+                        <th style="padding: 10px; border: 1px solid #ddd;">Amount</th>
+                        <th style="padding: 10px; border: 1px solid #ddd;">Description</th>
+                        <th style="padding: 10px; border: 1px solid #ddd;">Balance After</th>
+                        <th style="padding: 10px; border: 1px solid #ddd;">Created At</th>
+                        <th style="padding: 10px; border: 1px solid #ddd;">QR Code</th>
+                    </tr>
+                </thead>
+                <tbody id="cashOutList">
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Logout Button -->
+    <div style="text-align: center; margin-top: 40px; padding-top: 20px; border-top: 2px solid #ecf0f1;">
+        <button id="logoutBtn" style="background: #e74c3c; color: white; padding: 12px 30px; font-size: 16px; border-radius: 5px; cursor: pointer; font-weight: bold;">Logout</button>
+    </div>
+</div>
+
+<!-- QR Code Modal -->
+<div id="qrModal" class="qr-modal">
+    <div class="qr-modal-content">
+        <span class="qr-modal-close" onclick="closeQRModal()">&times;</span>
+        <h2>Transaction QR Code</h2>
+        <p>Scan this code with your phone to view transaction details</p>
+        <div id="modalQRCode"></div>
+        <p style="margin-top: 15px; color: #7f8c8d; font-size: 12px;">You can right-click to save or take a photo of the screen</p>
+    </div>
+</div>
+
+<script>
+console.log("History JS loaded");
+const logoutBtn = document.getElementById("logoutBtn");
+const totalCash = document.getElementById("totalCash");
+const cashInTotal = document.getElementById("cashInTotal");
+const cashOutTotal = document.getElementById("cashOutTotal");
+
+// Check if user is logged in
+fetch("php/check_session.php")
+    .then(res => res.json())
+    .then(data => {
+        if (!data.logged_in) {
+            window.location.href = "index.html";
+        }
+    })
+    .catch(err => {
+        console.error("Session check error:", err);
+        window.location.href = "index.html";
+    });
+
+// Logout functionality
+if (logoutBtn) {
+    logoutBtn.addEventListener("click", function() {
+        window.location.href = "php/logout.php";
+    });
+}
+
+// Load total cash
+function loadTotal() {
+    fetch("php/get_total_cash.php")
+        .then(res => res.json())
+        .then(data => {
+            console.log("History page - total cash data:", data);
+            if (data && data.error) {
+                console.error("Error from server:", data.error);
+            } else if (data) {
+                totalCash.textContent = "₱" + parseFloat(data.total).toFixed(2);
+                cashInTotal.textContent = "₱" + parseFloat(data.cash_in).toFixed(2);
+                cashOutTotal.textContent = "₱" + parseFloat(data.cash_out).toFixed(2);
+            }
+        })
+        .catch(err => console.error("Error loading total:", err));
+}
+
+// Load remittance records
+function loadRemittances() {
+    fetch("php/get_remittance.php")
+        .then(res => res.json())
+        .then(data => {
+            const remittanceList = document.getElementById("remittanceList");
+            remittanceList.innerHTML = "";
+            
+            if (data.length === 0) {
+                remittanceList.innerHTML = '<tr><td colspan="7" style="padding: 20px; text-align: center; color: #7f8c8d;">No remittance records found</td></tr>';
+                return;
+            }
+            
+            data.forEach(record => {
+                const tr = document.createElement("tr");
+                
+                const qrData = `${window.location.origin}${window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/'))}/transaction_view.html?type=remittance&id=${record.id}`;
+                const qrId = 'qr-remit-' + record.id;
+                
+                tr.innerHTML = `
+                    <td style="padding: 10px; border: 1px solid #ddd;">${record.id}</td>
+                    <td style="padding: 10px; border: 1px solid #ddd;">${record.name}</td>
+                    <td style="padding: 10px; border: 1px solid #ddd; color: green;">+₱${parseFloat(record.amount).toFixed(2)}</td>
+                    <td style="padding: 10px; border: 1px solid #ddd;">${record.description}</td>
+                    <td style="padding: 10px; border: 1px solid #ddd; font-weight: bold; background: #ecf0f1;">₱${parseFloat(record.balance_after).toFixed(2)}</td>
+                    <td style="padding: 10px; border: 1px solid #ddd;">${record.created_at}</td>
+                    <td style="padding: 10px; border: 1px solid #ddd; text-align: center;"><div id="${qrId}" class="qr-clickable" style="display: inline-block;"></div></td>
+                `;
+                remittanceList.appendChild(tr);
+                
+                setTimeout(() => {
+                    const qrElement = document.getElementById(qrId);
+                    new QRCode(qrElement, {
+                        text: qrData,
+                        width: 80,
+                        height: 80
+                    });
+                    qrElement.addEventListener('click', function() {
+                        openQRModal(qrData);
+                    });
+                }, 10);
+            });
+        })
+        .catch(err => console.error("Error loading remittances:", err));
+}
+
+// Load cash out records
+function loadCashOuts() {
+    fetch("php/get_cash_out.php")
+        .then(res => res.json())
+        .then(data => {
+            const cashOutList = document.getElementById("cashOutList");
+            cashOutList.innerHTML = "";
+            
+            if (data.length === 0) {
+                cashOutList.innerHTML = '<tr><td colspan="7" style="padding: 20px; text-align: center; color: #7f8c8d;">No cash out records found</td></tr>';
+                return;
+            }
+            
+            data.forEach(record => {
+                const tr = document.createElement("tr");
+                
+                const qrData = `${window.location.origin}${window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/'))}/transaction_view.html?type=cashout&id=${record.id}`;
+                const qrId = 'qr-cashout-' + record.id;
+                
+                tr.innerHTML = `
+                    <td style="padding: 10px; border: 1px solid #ddd;">${record.id}</td>
+                    <td style="padding: 10px; border: 1px solid #ddd;">${record.name}</td>
+                    <td style="padding: 10px; border: 1px solid #ddd; color: red;">-₱${parseFloat(record.amount).toFixed(2)}</td>
+                    <td style="padding: 10px; border: 1px solid #ddd;">${record.description}</td>
+                    <td style="padding: 10px; border: 1px solid #ddd; font-weight: bold; background: #ecf0f1;">₱${parseFloat(record.balance_after).toFixed(2)}</td>
+                    <td style="padding: 10px; border: 1px solid #ddd;">${record.created_at}</td>
+                    <td style="padding: 10px; border: 1px solid #ddd; text-align: center;"><div id="${qrId}" class="qr-clickable" style="display: inline-block;"></div></td>
+                `;
+                cashOutList.appendChild(tr);
+                
+                setTimeout(() => {
+                    const qrElement = document.getElementById(qrId);
+                    new QRCode(qrElement, {
+                        text: qrData,
+                        width: 80,
+                        height: 80
+                    });
+                    qrElement.addEventListener('click', function() {
+                        openQRModal(qrData);
+                    });
+                }, 10);
+            });
+        })
+        .catch(err => console.error("Error loading cash outs:", err));
+}
+
+// Load all transactions combined
+function loadAllTransactions() {
+    Promise.all([
+        fetch("php/get_remittance.php").then(res => res.json()),
+        fetch("php/get_cash_out.php").then(res => res.json())
+    ])
+    .then(([remittances, cashOuts]) => {
+        const allList = document.getElementById("allList");
+        allList.innerHTML = "";
+        
+        // Combine and sort by created_at
+        const allTransactions = [
+            ...remittances.map(r => ({...r, type: 'Cash IN', typeClass: 'in'})),
+            ...cashOuts.map(c => ({...c, type: 'Cash OUT', typeClass: 'out'}))
+        ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        
+        if (allTransactions.length === 0) {
+            allList.innerHTML = '<tr><td colspan="8" style="padding: 20px; text-align: center; color: #7f8c8d;">No transactions found</td></tr>';
+            return;
+        }
+        
+        allTransactions.forEach((record, index) => {
+            const tr = document.createElement("tr");
+            const isIn = record.typeClass === 'in';
+            const typeColor = isIn ? '#27ae60' : '#e67e22';
+            const amountColor = isIn ? 'green' : 'red';
+            const amountSign = isIn ? '+' : '-';
+            
+            const qrData = `${window.location.origin}${window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/'))}/transaction_view.html?type=${isIn ? 'remittance' : 'cashout'}&id=${record.id}`;
+            const qrId = 'qr-all-' + record.typeClass + '-' + record.id;
+            
+            tr.innerHTML = `
+                <td style="padding: 10px; border: 1px solid #ddd;"><span style="background: ${typeColor}; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold;">${record.type}</span></td>
+                <td style="padding: 10px; border: 1px solid #ddd;">${record.id}</td>
+                <td style="padding: 10px; border: 1px solid #ddd;">${record.name}</td>
+                <td style="padding: 10px; border: 1px solid #ddd; color: ${amountColor}; font-weight: bold;">${amountSign}₱${parseFloat(record.amount).toFixed(2)}</td>
+                <td style="padding: 10px; border: 1px solid #ddd;">${record.description}</td>
+                <td style="padding: 10px; border: 1px solid #ddd; font-weight: bold; background: #ecf0f1;">₱${parseFloat(record.balance_after).toFixed(2)}</td>
+                <td style="padding: 10px; border: 1px solid #ddd;">${record.created_at}</td>
+                <td style="padding: 10px; border: 1px solid #ddd; text-align: center;"><div id="${qrId}" class="qr-clickable" style="display: inline-block;"></div></td>
+            `;
+            allList.appendChild(tr);
+            
+            setTimeout(() => {
+                const qrElement = document.getElementById(qrId);
+                new QRCode(qrElement, {
+                    text: qrData,
+                    width: 80,
+                    height: 80
+                });
+                qrElement.addEventListener('click', function() {
+                    openQRModal(qrData);
+                });
+            }, 10);
+        });
+    })
+    .catch(err => console.error("Error loading all transactions:", err));
+}
+
+// Tab switching
+function switchTab(tabName) {
+    // Remove active class from all tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    
+    // Add active class to selected tab
+    if (tabName === 'all') {
+        document.querySelector('.tab-btn:nth-child(1)').classList.add('active');
+        document.getElementById('allTab').classList.add('active');
+    } else if (tabName === 'remittance') {
+        document.querySelector('.tab-btn:nth-child(2)').classList.add('active');
+        document.getElementById('remittanceTab').classList.add('active');
+    } else if (tabName === 'cashout') {
+        document.querySelector('.tab-btn:nth-child(3)').classList.add('active');
+        document.getElementById('cashoutTab').classList.add('active');
+    }
+}
+
+// QR Modal functionality
+function openQRModal(qrData) {
+    const modal = document.getElementById('qrModal');
+    const modalQRCode = document.getElementById('modalQRCode');
+    
+    modalQRCode.innerHTML = '';
+    
+    new QRCode(modalQRCode, {
+        text: qrData,
+        width: 400,
+        height: 400,
+        colorDark: "#000000",
+        colorLight: "#ffffff"
+    });
+    
+    modal.classList.add('show');
+}
+
+function closeQRModal() {
+    const modal = document.getElementById('qrModal');
+    modal.classList.remove('show');
+}
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const qrModal = document.getElementById('qrModal');
+    if (event.target === qrModal) {
+        closeQRModal();
+    }
+}
+
+// Initial load
+loadTotal();
+loadAllTransactions();
+loadRemittances();
+loadCashOuts();
+
+// Auto refresh every 10 seconds
+setInterval(() => {
+    loadTotal();
+    loadAllTransactions();
+    loadRemittances();
+    loadCashOuts();
+}, 10000);
+</script>
+</body>
+</html>

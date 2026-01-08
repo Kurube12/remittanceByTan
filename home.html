@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>User Home</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="qrcode.min.js"></script>
+    <style>
+        .home-container {
+            max-width: 900px;
+            margin: 50px auto;
+            padding: 40px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .welcome-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        .welcome-section h1 {
+            margin: 0;
+            font-size: 36px;
+        }
+        .user-name {
+            font-size: 24px;
+            margin-top: 10px;
+            opacity: 0.9;
+        }
+        .cash-display {
+            background: #2ecc71;
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        .cash-display h2 {
+            margin: 0;
+            font-size: 18px;
+        }
+        .cash-display h1 {
+            margin: 10px 0 0 0;
+            font-size: 42px;
+        }
+        .request-buttons {
+            display: flex;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .request-btn {
+            flex: 1;
+            padding: 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+            transition: transform 0.2s ease;
+        }
+        .request-btn:hover {
+            transform: scale(1.05);
+        }
+        .remit-btn {
+            background: #3498db;
+            color: white;
+        }
+        .cashout-btn {
+            background: #e67e22;
+            color: white;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            overflow: auto;
+        }
+        .modal.show {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 500px;
+            width: 90%;
+        }
+        /* Make modal inputs larger and full-width for easier entry */
+        .modal-content input[type="text"],
+        .modal-content input[type="number"],
+        .modal-content input[type="date"],
+        .modal-content textarea,
+        .modal-content select {
+            width: 100%;
+            padding: 14px 16px;
+            font-size: 18px;
+            border: 1px solid rgba(0,0,0,0.12);
+            border-radius: 8px;
+            box-sizing: border-box;
+            margin: 10px 0;
+        }
+        .modal-content input::placeholder,
+        .modal-content textarea::placeholder {
+            color: #666;
+        }
+        .modal-content button {
+            padding: 12px 18px;
+            font-size: 16px;
+            border-radius: 8px;
+        }
+        .modal-close {
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            color: #e74c3c;
+            cursor: pointer;
+        }
+        .modal-close:hover {
+            color: #c0392b;
+        }
+        .request-history {
+            margin-top: 40px;
+        }
+        .request-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #3498db;
+        }
+        .request-item.cashout {
+            border-left-color: #e67e22;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        .status-pending {
+            background: #f39c12;
+            color: white;
+        }
+        .status-approved {
+            background: #27ae60;
+            color: white;
+        }
+        .status-cancelled {
+            background: #95a5a6;
+            color: white;
+        }
+        .logout-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            margin-top: 20px;
+            transition: background 0.3s ease;
+        }
+        .logout-btn:hover {
+            background: #c0392b;
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-container no-bg">
+    <div class="home-container">
+        <div class="welcome-section">
+            <h1>🏠 Welcome!</h1>
+            <div style="display:flex; gap:12px; justify-content:center; align-items:center;">
+                <div class="user-name" id="userName">Loading...</div>
+            </div>
+        </div>
+
+        <!-- Total Cash Display -->
+        <div class="cash-display">
+            <h2>Total Cash in Hand</h2>
+            <h1 id="totalCash">₱0.00</h1>
+        </div>
+
+        <!-- Request Buttons -->
+        <div class="request-buttons">
+            <button class="request-btn remit-btn" onclick="openRequestModal('remittance')">
+                💰 Request Remittance<br><small style="font-size: 14px; opacity: 0.9;">(Cash IN)</small>
+            </button>
+            <button class="request-btn cashout-btn" onclick="openRequestModal('cashout')">
+                💸 Request Cash Out<br><small style="font-size: 14px; opacity: 0.9;">(Withdraw)</small>
+            </button>
+        </div>
+
+        <!-- Request History -->
+        <div class="request-history">
+            <h2>My Request History</h2>
+            <div id="requestsList"></div>
+        </div>
+
+
+
+        <div style="display:flex; gap:10px; justify-content:center; align-items:center;">
+            <a href="main.html"><button id="adminHomeBtn" class="logout-btn" style="display:none; background:#9b59b6; margin-top:0;">Admin Panel</button></a>
+            <button class="logout-btn" id="logoutBtn" style="margin-top:0;">Logout</button>
+        </div>
+    </div>
+</div>
+
+<!-- Request Modal -->
+<div id="requestModal" class="modal">
+    <div class="modal-content">
+        <span class="modal-close" onclick="closeRequestModal()">&times;</span>
+        <h2 id="modalTitle">Request</h2>
+        <form id="requestForm">
+            <input type="hidden" id="requestType" name="type">
+            <input type="text" name="name" placeholder="Your Name" required>
+            <input type="number" name="amount" placeholder="Amount" step="0.01" required>
+            <input type="text" name="description" placeholder="Description" required>
+            <button type="submit" id="submitBtn" style="background: #3498db; color: white; margin-top: 10px;">Submit Request</button>
+        </form>
+    </div>
+</div>
+
+<script>
+console.log("Home page loaded");
+
+// Check if user is logged in
+    fetch("php/check_session.php", { credentials: 'same-origin' })
+    .then(res => res.json())
+    .then(data => {
+        if (!data.logged_in) {
+            window.location.href = "index.html";
+        } else {
+            document.getElementById('userName').textContent = data.name;
+            // show admin panel button if role is admin
+            if (data.role && data.role === 'admin') {
+                const btn = document.getElementById('adminHomeBtn');
+                btn.style.display = 'inline-block';
+                btn.addEventListener('click', () => window.location.href = 'main.html');
+            }
+            loadTotal();
+            loadRequests();
+        }
+    })
+    .catch(err => {
+        console.error("Session check error:", err);
+        window.location.href = "index.html";
+    });
+
+// Load total cash (site-wide) — we keep this for compatibility but don't display it here
+function loadTotal() {
+    fetch("php/get_total_cash.php", { credentials: 'same-origin' })
+        .then(res => res.json())
+        .then(data => {
+            if (data && data.success) {
+                const el = document.getElementById('totalCash');
+                if (el) el.textContent = '₱' + parseFloat(data.total || 0).toFixed(2);
+            }
+        })
+        .catch(err => console.error("Error loading total:", err));
+}
+
+// (Per-user transaction features removed — home shows site total and request history only)
+
+// Open request modal
+function openRequestModal(type) {
+    const modal = document.getElementById('requestModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const requestType = document.getElementById('requestType');
+    const submitBtn = document.getElementById('submitBtn');
+    
+    requestType.value = type;
+    
+    if (type === 'remittance') {
+        modalTitle.textContent = '💰 Request Remittance (Cash IN)';
+        submitBtn.style.background = '#3498db';
+    } else {
+        modalTitle.textContent = '💸 Request Cash Out';
+        submitBtn.style.background = '#e67e22';
+    }
+    
+    modal.classList.add('show');
+}
+
+// Close request modal
+function closeRequestModal() {
+    const modal = document.getElementById('requestModal');
+    modal.classList.remove('show');
+    document.getElementById('requestForm').reset();
+}
+
+// Handle form submission
+document.getElementById('requestForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+    
+    fetch("php/add_request.php", {
+        method: "POST",
+        credentials: 'same-origin',
+        body: formData
+    })
+    .then(res => res.text().then(text => {
+        try {
+            return JSON.parse(text);
+        } catch (e) {
+            console.error('[add_request] invalid JSON response:', text);
+            throw new Error('Invalid server response');
+        }
+    }))
+    .then(data => {
+        if (data.success) {
+            let msg = data.message || 'Submitted';
+            if (data.debug_output) msg += '\n\nDebug:\n' + data.debug_output;
+            alert(msg);
+            closeRequestModal();
+            loadRequests();
+        } else {
+            let msg = data.message || 'Error';
+            if (data.debug_output) msg += '\n\nDebug:\n' + data.debug_output;
+            alert("Error: " + msg);
+        }
+    })
+    .catch(err => {
+        console.error("Error submitting request:", err);
+        alert("Error submitting request: " + err.message);
+    });
+});
+
+// Load user requests
+function loadRequests() {
+    fetch("php/get_user_requests.php", { credentials: 'same-origin' })
+        .then(res => res.text().then(text => {
+            try { return JSON.parse(text); } catch (e) { throw new Error('Invalid server response'); }
+        }))
+        .then(data => {
+            const requestsList = document.getElementById('requestsList');
+            requestsList.innerHTML = '';
+
+            if (!data || data.length === 0) {
+                requestsList.innerHTML = '<p style="color: #7f8c8d; text-align: center;">No requests yet</p>';
+                return;
+            }
+
+            data.forEach(request => {
+                const div = document.createElement('div');
+                div.className = 'request-item';
+                if (request.type === 'cashout') {
+                    div.classList.add('cashout');
+                }
+                
+                let statusClass = 'status-pending';
+                let statusText = 'PENDING';
+                if (request.status === 'approved') {
+                    statusClass = 'status-approved';
+                    statusText = 'APPROVED';
+                } else if (request.status === 'cancelled') {
+                    statusClass = 'status-cancelled';
+                    statusText = 'CANCELLED';
+                }
+                
+                const qrSection = request.status === 'approved' && request.qr_code_url ? 
+                    `<div style="margin-top: 10px; text-align: center;">
+                        <div id="qr-${request.id}" style="display: inline-block;"></div>
+                        <p style="font-size: 12px; color: #7f8c8d; margin: 5px 0;">Transaction QR Code</p>
+                    </div>` : '';
+                
+                div.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <div>
+                            <strong>${request.type === 'remittance' ? '💰 Remittance' : '💸 Cash Out'}</strong>
+                            <span class="status-badge ${statusClass}">${statusText}</span>
+                            <div style="margin-top: 5px; color: #7f8c8d; font-size: 14px;">
+                                ${request.name} - ₱${parseFloat(request.amount).toFixed(2)}
+                            </div>
+                            <div style="color: #95a5a6; font-size: 12px; margin-top: 3px;">
+                                ${request.description}
+                            </div>
+                            <div style="color: #bdc3c7; font-size: 11px; margin-top: 3px;">
+                                Requested: ${request.created_at}
+                                ${request.approved_at ? ` | Approved: ${request.approved_at}` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    ${qrSection}
+                `;
+                requestsList.appendChild(div);
+                
+                // Generate QR code if approved
+                if (request.status === 'approved' && request.qr_code_url) {
+                    setTimeout(() => {
+                        new QRCode(document.getElementById('qr-' + request.id), {
+                            text: request.qr_code_url,
+                            width: 100,
+                            height: 100
+                        });
+                    }, 100);
+                }
+            });
+        })
+        .catch(err => {
+            console.error("Error loading requests:", err);
+            const requestsList = document.getElementById('requestsList');
+            if (requestsList) requestsList.innerHTML = '<p style="color: red; text-align: center;">Error loading requests</p>';
+        });
+}
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const modal = document.getElementById('requestModal');
+    if (event.target === modal) {
+        closeRequestModal();
+    }
+}
+
+// Logout functionality
+document.getElementById('logoutBtn').addEventListener("click", function() {
+    window.location.href = "php/logout.php";
+});
+
+// Auto refresh
+setInterval(() => {
+    loadTotal();
+    loadRequests();
+}, 5000);
+</script>
+</body>
+</html>

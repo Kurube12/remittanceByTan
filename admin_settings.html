@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Settings</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .settings-container {
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .settings-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #ecf0f1;
+            border-radius: 5px;
+        }
+        .settings-section h3 {
+            margin-top: 0;
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        .user-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: #f8f9fa;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .user-info {
+            flex: 1;
+        }
+        .user-email {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .user-role {
+            font-size: 12px;
+            color: #7f8c8d;
+            margin-top: 3px;
+        }
+        .admin-badge {
+            background: #f39c12;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        .make-admin-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s ease;
+        }
+        .make-admin-btn:hover {
+            background: #2980b9;
+        }
+        .make-admin-btn:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+        }
+        .danger-zone {
+            background: #fff5f5;
+            border: 2px solid #e74c3c;
+            padding: 20px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        .danger-zone h3 {
+            color: #e74c3c;
+            border-bottom-color: #e74c3c;
+        }
+        .clear-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            transition: background 0.3s ease;
+        }
+        .clear-btn:hover {
+            background: #c0392b;
+        }
+        .warning-text {
+            color: #e74c3c;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+            display: none;
+            text-align: center;
+            font-weight: bold;
+        }
+        .back-btn {
+            background: #95a5a6;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        .back-btn:hover {
+            background: #7f8c8d;
+        }
+        .nav-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    <div class="nav-buttons">
+        <h1>⚙️ Admin Settings</h1>
+        <button class="back-btn" onclick="goBack()">← Back</button>
+    </div>
+
+    <!-- Admin Management Section -->
+    <div class="settings-container">
+        <div class="settings-section">
+            <h3>👥 Admin Management</h3>
+            
+            <!-- Add Admin by Email -->
+            <div style="background: #e8f4f8; padding: 15px; border-radius: 5px; margin-bottom: 20px; border: 2px solid #3498db;">
+                <h4 style="margin-top: 0; color: #2c3e50;">Add Admin by Email</h4>
+                <p style="font-size: 14px; color: #7f8c8d; margin-bottom: 10px;">Enter the email address of a registered user to grant admin access:</p>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <input type="email" id="adminEmail" placeholder="user@example.com" style="flex: 1; padding: 10px; border: 1px solid #bdc3c7; border-radius: 5px; font-size: 14px;">
+                    <button class="make-admin-btn" onclick="makeAdminByEmail()" style="padding: 10px 20px;">Add Admin</button>
+                </div>
+                <div id="emailError" style="color: #e74c3c; margin-top: 10px; display: none; font-weight: bold;"></div>
+            </div>
+
+            <div id="adminSuccess" class="success-message">✓ Admin role updated successfully!</div>
+            
+            <!-- Admin Accounts Section -->
+            <h4 style="color: #f39c12;">👑 All Registered Admins:</h4>
+            <div id="adminsList"></div>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="settings-section danger-zone">
+            <h3>🚨 Danger Zone</h3>
+            <p class="warning-text">⚠️ Warning: These actions cannot be undone!</p>
+            
+            <h4>Clear All Data</h4>
+            <p>This will delete ALL remittance and cash out records from the system.</p>
+            <button class="clear-btn" onclick="clearAllData()">🗑️ Clear All Data</button>
+            <div id="clearSuccess" class="success-message">✓ All data cleared successfully!</div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Load all users
+function loadUsers() {
+    fetch("php/get_all_users.php")
+        .then(res => res.json())
+        .then(data => {
+            const adminsList = document.getElementById('adminsList');
+            adminsList.innerHTML = '';
+            
+            if (data.length === 0) {
+                adminsList.innerHTML = '<p style="color: #7f8c8d;">No users found</p>';
+                return;
+            }
+            
+            const admins = data.filter(user => user.role === 'admin');
+            
+            // Display admins
+            if (admins.length === 0) {
+                adminsList.innerHTML = '<p style="color: #7f8c8d;">No admin accounts yet. Use the email input above to add admins.</p>';
+            } else {
+                admins.forEach(user => {
+                    const div = document.createElement('div');
+                    div.className = 'user-item';
+                    div.style.background = '#fff3cd';
+                    div.style.border = '2px solid #f39c12';
+                    
+                    div.innerHTML = `
+                            <div class="user-info">
+                                <div class="user-email">👑 ${user.name}</div>
+                                <div class="user-role">📧 ${user.email}</div>
+                                <div style="margin-top: 5px;"><span class="admin-badge">ADMIN</span></div>
+                            </div>
+                            <div style="margin-left: 15px;">
+                                <button class="make-admin-btn" onclick="revokeAdmin(${user.id}, this)" style="background:#e74c3c;">Revoke Admin</button>
+                            </div>
+                        `;
+                    adminsList.appendChild(div);
+                });
+            }
+        })
+        .catch(err => console.error("Error loading users:", err));
+}
+
+// Make user admin (kept for backward compatibility, not used in UI anymore)
+function makeAdmin(userId, button) {
+    button.disabled = true;
+    button.textContent = 'Setting...';
+    
+    fetch("php/make_admin.php", {
+        method: "POST",
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: "user_id=" + userId
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            const successDiv = document.getElementById('adminSuccess');
+            successDiv.style.display = 'block';
+            setTimeout(() => {
+                successDiv.style.display = 'none';
+                loadUsers();
+            }, 2000);
+        } else {
+            alert("Error: " + data.message);
+            button.disabled = false;
+            button.textContent = 'Make Admin';
+        }
+    })
+    .catch(err => {
+        console.error("Error:", err);
+        alert("Error updating admin status");
+        button.disabled = false;
+        button.textContent = 'Make Admin';
+    });
+}
+
+// Make admin by email
+function makeAdminByEmail() {
+    const emailInput = document.getElementById('adminEmail');
+    const emailError = document.getElementById('emailError');
+    const email = emailInput.value.trim();
+    
+    // Clear previous error
+    emailError.style.display = 'none';
+    emailError.textContent = '';
+    
+    // Validate email
+    if (!email) {
+        emailError.textContent = '❌ Please enter an email address';
+        emailError.style.display = 'block';
+        return;
+    }
+    
+    if (!email.includes('@')) {
+        emailError.textContent = '❌ Please enter a valid email address';
+        emailError.style.display = 'block';
+        return;
+    }
+    
+    // Send request
+    fetch("php/make_admin.php", {
+        method: "POST",
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: "email=" + encodeURIComponent(email)
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            const successDiv = document.getElementById('adminSuccess');
+            successDiv.style.display = 'block';
+            emailInput.value = ''; // Clear input
+            setTimeout(() => {
+                successDiv.style.display = 'none';
+                loadUsers();
+            }, 2000);
+        } else {
+            emailError.textContent = '❌ ' + data.message;
+            emailError.style.display = 'block';
+        }
+    })
+    .catch(err => {
+        console.error("Error:", err);
+        emailError.textContent = '❌ Error updating admin status';
+        emailError.style.display = 'block';
+    });
+}
+
+// Revoke admin role
+function revokeAdmin(userId, button) {
+    if (!confirm('Are you sure you want to revoke admin role for this user?')) return;
+
+    // Use stored admin password collected when opening Admin Settings
+    if (typeof window.adminPassword === 'undefined' || !window.adminPassword) {
+        alert('Admin verification required. Please re-open Admin Settings and provide your password.');
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = 'Verifying...';
+
+    const body = 'user_id=' + encodeURIComponent(userId) + '&admin_password=' + encodeURIComponent(window.adminPassword);
+
+    fetch('php/revoke_admin.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            const successDiv = document.getElementById('adminSuccess');
+            successDiv.textContent = '✓ Admin role updated successfully!';
+            successDiv.style.display = 'block';
+            setTimeout(() => { successDiv.style.display = 'none'; loadUsers(); }, 1500);
+        } else {
+            alert('Error: ' + data.message);
+            button.disabled = false;
+            button.textContent = 'Revoke Admin';
+        }
+    })
+    .catch(err => {
+        console.error('Error:', err);
+        alert('Error revoking admin role');
+        button.disabled = false;
+        button.textContent = 'Revoke Admin';
+    });
+}
+
+// Clear all data
+function clearAllData() {
+    const confirmed = confirm("⚠️ Are you sure? This will delete ALL remittance and cash out records!\n\nThis action CANNOT be undone.");
+    
+    if (!confirmed) {
+        return;
+    }
+    
+    const doubleConfirm = confirm("🔴 FINAL WARNING: This will permanently delete all transaction data.\n\nType 'YES' in the next prompt to confirm.");
+    
+    if (!doubleConfirm) {
+        return;
+    }
+    
+    fetch("php/clear_all_data.php", {
+        method: "POST"
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            const successDiv = document.getElementById('clearSuccess');
+            successDiv.style.display = 'block';
+            successDiv.textContent = '✓ All data cleared successfully!';
+            
+            setTimeout(() => {
+                successDiv.style.display = 'none';
+            }, 3000);
+        } else {
+            alert("Error: " + data.message);
+        }
+    })
+    .catch(err => {
+        console.error("Error:", err);
+        alert("Error clearing data");
+    });
+}
+
+// Go back to previous page
+function goBack() {
+    window.history.back();
+}
+
+// Load users when page loads
+// When entering Admin Settings, require the admin to re-enter their password once
+function requireAdminPassword() {
+    // Prompt once for verification; if cancelled, go back
+    const pass = prompt('Enter your admin password to access Admin Settings:');
+    if (pass === null) {
+        // user cancelled — go back
+        goBack();
+        return;
+    }
+    if (pass.trim().length === 0) {
+        alert('Password required to access this page');
+        goBack();
+        return;
+    }
+
+    // Store password in-memory for this page session only
+    window.adminPassword = pass;
+
+    // Now load users and continue
+    loadUsers();
+}
+
+requireAdminPassword();
+</script>
+
+</body>
+</html>

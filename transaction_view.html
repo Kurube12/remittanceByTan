@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transaction Details</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .transaction-card {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            max-width: 500px;
+            width: 100%;
+        }
+        .header {
+            text-align: center;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #3498db;
+            margin-bottom: 20px;
+        }
+        .type-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .type-remittance {
+            background: #2ecc71;
+        }
+        .type-cashout {
+            background: #e67e22;
+        }
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 0;
+            border-bottom: 1px solid #ecf0f1;
+        }
+        .detail-label {
+            font-weight: bold;
+            color: #7f8c8d;
+        }
+        .detail-value {
+            color: #2c3e50;
+            text-align: right;
+        }
+        .amount {
+            font-size: 32px;
+            font-weight: bold;
+            text-align: center;
+            margin: 20px 0;
+        }
+        .amount-positive {
+            color: #2ecc71;
+        }
+        .amount-negative {
+            color: #e74c3c;
+        }
+        .error {
+            text-align: center;
+            color: #e74c3c;
+            padding: 20px;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #ecf0f1;
+            color: #95a5a6;
+            font-size: 12px;
+        }
+        .qr-section {
+            text-align: center;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .qr-section h3 {
+            margin-top: 0;
+            color: #2c3e50;
+        }
+        .qr-code-container {
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        .qr-code-container:hover {
+            transform: scale(1.05);
+        }
+        .qr-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-size: 14px;
+            transition: background 0.3s ease;
+            font-weight: bold;
+        }
+        .qr-btn:hover {
+            background: #2980b9;
+            transform: scale(1.05);
+        }
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+        }
+        .modal.show {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            max-width: 600px;
+        }
+        .modal-close {
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            color: #e74c3c;
+            cursor: pointer;
+        }
+        .modal-close:hover {
+            color: #c0392b;
+        }
+        #modalQR {
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="transaction-card" id="transactionCard">
+        <div id="loading" style="text-align: center;">Loading transaction details...</div>
+    </div>
+
+    <!-- QR Code Modal -->
+    <div id="qrModal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeQRModal()">&times;</span>
+            <h2>Transaction QR Code</h2>
+            <p>Scan this QR code with your phone to view transaction details</p>
+            <div id="modalQR"></div>
+            <button class="qr-btn" onclick="downloadQR()" style="margin-top: 20px;">📸 Right-click to Save</button>
+        </div>
+    </div>
+
+    <script>
+        // Get transaction details from URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const type = urlParams.get('type');
+        const id = urlParams.get('id');
+
+        if (!type || !id) {
+            document.getElementById('transactionCard').innerHTML = '<div class="error">Invalid transaction link</div>';
+        } else {
+            // Fetch transaction details
+            fetch(`php/get_transaction_details.php?type=${type}&id=${id}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.error) {
+                        document.getElementById('transactionCard').innerHTML = `<div class="error">${data.error}</div>`;
+                    } else {
+                        displayTransaction(data);
+                    }
+                })
+                .catch(err => {
+                    document.getElementById('transactionCard').innerHTML = '<div class="error">Error loading transaction details</div>';
+                });
+        }
+
+        function displayTransaction(data) {
+            const isRemittance = data.type === 'remittance';
+            const typeClass = isRemittance ? 'type-remittance' : 'type-cashout';
+            const typeName = isRemittance ? 'Cash IN (Remittance)' : 'Cash OUT';
+            const amountClass = isRemittance ? 'amount-positive' : 'amount-negative';
+            const amountSign = isRemittance ? '+' : '-';
+
+            const html = `
+                <div class="header">
+                    <span class="type-badge ${typeClass}">${typeName}</span>
+                    <h2 style="margin: 10px 0;">Transaction Details</h2>
+                </div>
+
+                <div class="amount ${amountClass}">
+                    ${amountSign}₱${parseFloat(data.amount).toFixed(2)}
+                </div>
+
+                <div class="detail-row">
+                    <span class="detail-label">Transaction ID:</span>
+                    <span class="detail-value">#${data.id}</span>
+                </div>
+
+                <div class="detail-row">
+                    <span class="detail-label">Customer Name:</span>
+                    <span class="detail-value">${data.name}</span>
+                </div>
+
+                <div class="detail-row">
+                    <span class="detail-label">Description:</span>
+                    <span class="detail-value">${data.description}</span>
+                </div>
+
+                <div class="detail-row">
+                    <span class="detail-label">Created At:</span>
+                    <span class="detail-value">${data.created_at}</span>
+                </div>
+
+                <div class="qr-section">
+                    <h3>Transaction QR Code</h3>
+                    <div id="transactionQR" style="display: inline-block;"></div>
+                    <p style="margin-top: 10px; color: #7f8c8d; font-size: 12px;">Scan this code to view transaction details</p>
+                </div>
+
+                <div class="footer">
+                    This is a read-only transaction receipt.<br>
+                    Transaction verified and recorded in database.
+                </div>
+            `;
+
+            document.getElementById('transactionCard').innerHTML = html;
+
+        // Modal functions
+        function openQRModal() {
+            const modal = document.getElementById('qrModal');
+            const modalQR = document.getElementById('modalQR');
+            
+            // Clear previous QR code
+            modalQR.innerHTML = '';
+            
+            // Generate large QR code in modal
+            const currentUrl = window.location.href;
+            new QRCode(modalQR, {
+                text: currentUrl,
+                width: 400,
+                height: 400,
+                colorDark: "#000000",
+                colorLight: "#ffffff"
+            });
+            
+            modal.classList.add('show');
+        }
+
+        function closeQRModal() {
+            const modal = document.getElementById('qrModal');
+            modal.classList.remove('show');
+        }
+
+        function downloadQR() {
+            const canvas = document.querySelector('#modalQR canvas');
+            if (canvas) {
+                const link = document.createElement('a');
+                link.href = canvas.toDataURL();
+                link.download = 'transaction-qr-code.png';
+                link.click();
+            }
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('qrModal');
+            if (event.target === modal) {
+                closeQRModal();
+            }
+        }
+
+            // Generate QR code for this transaction
+            const currentUrl = window.location.href;
+            setTimeout(() => {
+                new QRCode(document.getElementById('transactionQR'), {
+                    text: currentUrl,
+                    width: 150,
+                    height: 150
+                });
+            }, 100);
+        }
+    </script>
+</body>
+</html>
