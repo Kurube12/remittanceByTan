@@ -1,33 +1,30 @@
-# Student Attendance Management System
+# Financial Transaction Management System
 
-A complete web-based attendance management system built with HTML, CSS, JavaScript, and PHP.
+A complete web-based financial transaction management system built with HTML, CSS, JavaScript, and PHP.
 
 ## Features
 
 ### Authentication
-- Secure login system with role-based access (Admin, Teacher, Student)
+- Secure login system with role-based access (Admin, User)
 - Session management
 - Password hashing
 
 ### Admin Features
-- Manage students (add, view, edit)
-- Manage teachers (add, view, edit)
-- Manage classes/courses
-- Enroll students in classes
+- Approve/reject transaction requests
+- Add remittances (cash-in) directly
+- Add cash-outs directly
+- View all transaction history
 - View comprehensive reports
+- Manage user accounts
 - Full system oversight
 
-### Teacher Features
-- Mark attendance for enrolled classes
-- View class rosters
-- Generate attendance reports
-- Track student attendance patterns
-
-### Student Features
-- View personal attendance records
-- Check attendance statistics
-- View enrolled classes
-- Access attendance history
+### User Features
+- Submit remittance requests (cash-in)
+- Submit cash-out requests
+- View personal transaction history
+- Check request status
+- Track financial balance
+- Access attendance statistics
 
 ## Installation
 
@@ -39,73 +36,73 @@ A complete web-based attendance management system built with HTML, CSS, JavaScri
 ### Setup Steps
 
 1. **Copy Files**
-   - Place all files in `C:\xampp\htdocs\attendance-management\`
+   - Place all files in `C:\xampp\htdocs\database-website\`
 
 2. **Create Database**
    - Start XAMPP (Apache and MySQL)
    - Open phpMyAdmin (http://localhost/phpmyadmin)
-   - Import the `database.sql` file to create the database and tables
+   - Import the `schema.sql` file to create the database and tables
 
 3. **Configure Database Connection**
-   - Open `config/database.php`
+   - Open `php/db.php`
    - Update database credentials if needed (default uses XAMPP defaults)
 
 4. **Access the System**
-   - Open browser and go to: `http://localhost/attendance-management/`
-   - Or directly: `http://localhost/attendance-management/login.php`
+   - Open browser and go to: `http://localhost/database-website/`
+   - Or directly: `http://localhost/database-website/index.html`
 
 ## Default Login Credentials
 
 ### Admin Account
-- Username: `admin`
+- Username: `admin@example.com`
 - Password: `admin123`
 
-### Teacher Account
-- Username: `teacher1`
-- Password: `admin123`
-
-### Student Accounts
-- Username: `student1` / Password: `admin123`
-- Username: `student2` / Password: `admin123`
+### User Accounts
+- Username: `user1@example.com` / Password: `user123`
+- Username: `user2@example.com` / Password: `user123`
 
 ## File Structure
 
 ```
-attendance-management/
-├── config/
-│   ├── database.php       # Database configuration
-│   └── session.php        # Session management
-├── includes/
-│   ├── functions.php      # Helper functions
-│   ├── header.php         # Header template
-│   └── footer.php         # Footer template
+database-website/
+├── php/
+│   ├── db.php                      # Database configuration
+│   ├── check_session.php           # Session management
+│   ├── login.php                   # Login handler
+│   ├── register.php                # Registration handler
+│   ├── logout.php                  # Logout handler
+│   ├── add_remittance.php          # Add remittance
+│   ├── add_cash_out.php            # Add cash-out
+│   ├── add_request.php             # Create request
+│   ├── approve_request.php         # Approve request
+│   ├── get_transactions.php        # Fetch transactions
+│   ├── get_total_cash.php          # Calculate totals
+│   ├── get_pending_requests.php    # Fetch pending requests
+│   └── ... (other helper files)
 ├── css/
-│   └── style.css          # Styling
+│   └── style.css                   # Styling
 ├── js/
-│   └── main.js            # JavaScript functionality
-├── login.php              # Login page
-├── dashboard.php          # Main dashboard
-├── students.php           # Student management
-├── teachers.php           # Teacher management
-├── classes.php            # Class management
-├── mark-attendance.php    # Attendance marking
-├── reports.php            # Attendance reports
-├── my-attendance.php      # Student attendance view
-├── my-classes.php         # Class listing
-├── manage-enrollment.php  # Student enrollment
-└── database.sql           # Database schema
+│   ├── login.js                    # Login functionality
+│   ├── signup.js                   # Signup functionality
+│   └── script.js                   # Main functionality
+├── index.html                      # Login page
+├── signup.html                     # Registration page
+├── home.html                       # User dashboard
+├── main.html                       # Admin dashboard
+├── admin_settings.html             # Admin settings
+├── history.html                    # Transaction history
+├── transaction_view.html           # Transaction details
+├── schema.sql                      # Database schema
+└── README.md                       # Documentation
 ```
 
 ## Database Schema
 
 ### Tables
 - **users** - User authentication and roles
-- **students** - Student information
-- **teachers** - Teacher information
-- **classes** - Course/class information
-- **enrollments** - Student-class relationships
-- **class_sessions** - Individual class sessions
-- **attendance** - Attendance records
+- **remittances** - Cash-in transaction records
+- **cash_out** - Cash-out transaction records
+- **requests** - Pending transaction requests
 
 ## Technologies Used
 
@@ -113,23 +110,26 @@ attendance-management/
 - **Backend**: PHP 7.4+
 - **Database**: MySQL
 - **Server**: Apache (XAMPP)
+- **Libraries**: QR Code Generator
 
 ## Features Overview
 
-### Attendance Marking
-- Select class and date
-- Mark status: Present, Absent, Late, Excused
-- Add notes for individual students
-- Bulk operations (Mark all present/absent)
+### Transaction Management
+- Submit remittance requests (cash-in)
+- Submit cash-out requests
+- Track request status (pending, approved, rejected)
+- Generate QR codes for transactions
+- View transaction history
 
-### Reporting
+### Financial Reporting
+- Calculate total cash balance
+- View cash-in totals
+- View cash-out totals
 - Filter by date range
-- Filter by class
-- Export capabilities
 - Statistical summaries
 
 ### Security
-- Password hashing (bcrypt)
+- Password hashing
 - SQL injection prevention (prepared statements)
 - XSS protection (input sanitization)
 - Session-based authentication
@@ -145,7 +145,7 @@ attendance-management/
 
 ### Cannot connect to database
 - Ensure MySQL is running in XAMPP
-- Check database credentials in `config/database.php`
+- Check database credentials in `php/db.php`
 - Verify database exists and tables are created
 
 ### Login not working
@@ -161,11 +161,11 @@ attendance-management/
 ## Future Enhancements
 - Export to PDF/Excel
 - Email notifications
-- Biometric integration
+- Advanced filtering options
+- Bulk operations
 - Mobile app
-- Advanced analytics
-- Bulk import/export
-- QR code attendance
+- Dashboard analytics
+- Automated reports
 
 ## License
 This project is open source and available for educational purposes.
